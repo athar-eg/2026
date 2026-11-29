@@ -3436,6 +3436,7 @@ function loadTx(){
     var R=[],RW=[],mig={};S.clients.forEach(function(c){(c.srcIds||[]).forEach(function(i){mig[i]=1})});
     arr.forEach(function(list,ci){var cc=S.clients[ci],nm=(S.umap[cc.id]&&(S.umap[cc.id].name||S.umap[cc.id].email))||cc.name||'عميل';list.forEach(function(t){
       if(t.srcId)mig[t.srcId]=1;
+      if(t.invId)return;
       var a=+t.amount||0;if(!(a>0))return;
       var cur=t.currency||'EGP',dt=t.date||t.createdAt;
       var tt=0,cl=0,ti='';
@@ -3631,11 +3632,26 @@ var CNT={charge:'ch_',payment:'pd_',discount:'ds_'};
 function addTx(x,type,v,kind,dsc){
   var amt=num(v.amt);if(!(amt>0)){toast('اكتب مبلغاً صحيحاً',true);return Promise.resolve()}
   var ref=D().collection('clients').doc(x.id),b=D().batch(),k=v.cur||'EGP',d=v.date?new Date(v.date+'T12:00:00'):new Date(),dt=firebase.firestore.Timestamp.fromDate(d);
-  var inc={};inc[CNT[type]+k]=amt;if(dsc>0)inc['ds_'+k]=dsc;
+  var alloc=[],left=amt;
+  if(type==='payment'){
+    S.inv.filter(function(i){return i.clientId===x.id&&(i.state||'active')==='active'&&(i.currency||'EGP')===k&&i.status!=='paid'})
+      .sort(function(p,q){return ts(p.issuedAt||p.createdAt)-ts(q.issuedAt||q.createdAt)})
+      .forEach(function(i){var tot=+i.total||0,col=Math.max(+i.collected||0,+i.deposit||0),rm=tot-col;if(left<=0.0001||rm<=0.0001)return;var a=Math.min(rm,left);alloc.push({i:i,a:a,col:col+a,tot:tot});left-=a});
+    if(left<0.0001)left=0;
+  }
+  var pamt=type==='payment'?left:amt;
+  var inc={};if(pamt>0)inc[CNT[type]+k]=pamt;if(dsc>0)inc['ds_'+k]=dsc;
   if(!S.cmap[x.id]){var nb={uid:x.id,name:x.name,createdAt:FV().serverTimestamp(),createdBy:me(),ch_EGP:0,pd_EGP:0,ch_SAR:0,pd_SAR:0,ds_EGP:0,ds_SAR:0};for(var q in inc)nb[q]=inc[q];b.set(ref,nb)}
-  else{var up={};for(var q2 in inc)up[q2]=FV().increment(inc[q2]);b.update(ref,up)}
+  else{var up={},hasUp=false;for(var q2 in inc){up[q2]=FV().increment(inc[q2]);hasUp=true}if(hasUp)b.update(ref,up)}
   var t={type:type,amount:amt,currency:k,note:(v.why||'').trim(),date:dt,createdAt:FV().serverTimestamp(),by:me()};if(kind)t.kind=kind;
-  b.set(ref.collection('tx').doc(),t);
+  t.amount=pamt;
+  if(pamt>0||type!=='payment')b.set(ref.collection('tx').doc(),t);
+  alloc.forEach(function(al){
+    var iref=D().collection('invoices').doc(al.i.id),paid=al.col>=al.tot-0.0001;
+    b.update(iref,paid?{status:'paid',collected:al.tot,remaining:0,updatedAt:FV().serverTimestamp(),updatedBy:me()}:{status:'partial',deposit:al.col,collected:al.col,remaining:al.tot-al.col,updatedAt:FV().serverTimestamp(),updatedBy:me()});
+    var nt={type:'payment',amount:al.a,currency:k,note:('فاتورة '+(al.i.number||'')+((v.why||'').trim()?' — '+v.why.trim():'')).trim(),date:dt,createdAt:FV().serverTimestamp(),by:me(),invId:al.i.id};if(kind)nt.kind=kind;
+    b.set(ref.collection('tx').doc(),nt);
+  });
   if(dsc>0)b.set(ref.collection('tx').doc(),{type:'discount',amount:dsc,currency:k,note:'خصم'+((v.why||'').trim()?' — '+v.why.trim():''),date:dt,createdAt:FV().serverTimestamp(),by:me()});
   return b.commit().then(function(){toast(type==='charge'?'تمت إضافة الحساب':type==='discount'?'تم تسجيل الخصم':'تم تسجيل السداد');return refresh(x)}).catch(function(e){console.error(e);toast('تعذر الحفظ',true)});
 }
@@ -3649,7 +3665,7 @@ function act(x,a,btn){
       addTx(x,'payment',v,v.kind)})}
   if(a==='dtx'){var t=(x.tx||[]).filter(function(q){return q.id===btn.dataset.id})[0];if(!t)return;
     return confirmBox('حذف الحركة','سيتم تعديل إجمالي الحساب تلقائياً.').then(function(ok){if(!ok)return;
-      var ref=D().collection('clients').doc(x.id),b=D().batch(),up={};up[(CNT[t.type]||'pd_')+(t.currency||'EGP')]=FV().increment(-(+t.amount||0));b.update(ref,up);b.delete(ref.collection('tx').doc(t.id));
+      var ref=D().collection('clients').doc(x.id),b=D().batch(),up={};up[(CNT[t.type]||'pd_')+(t.currency||'EGP')]=FV().increment(-(+t.amount||0));if(t.invId){var iv=S.inv.filter(function(i){return i.id===t.invId})[0];if(iv){var nc=Math.max(0,Math.max(+iv.collected||0,+iv.deposit||0)-(+t.amount||0)),tt2=+iv.total||0;b.update(D().collection('invoices').doc(iv.id),{status:nc<=0.0001?'pending':'partial',deposit:nc,collected:nc,remaining:tt2-nc,updatedAt:FV().serverTimestamp(),updatedBy:me()})}}else b.update(ref,up);b.delete(ref.collection('tx').doc(t.id));
       b.commit().then(function(){toast('تم الحذف');return refresh(x)}).catch(function(){toast('تعذر الحذف',true)})})}
   if(a==='inv'){return newInvoice(x)}
   if(a==='edit'){var c=x.c;return form('تعديل بيانات العميل',[{k:'name',l:'الاسم',v:c.name},{k:'phone',l:'الهاتف',v:c.phone},{k:'email',l:'البريد',v:c.email},{k:'note',l:'ملاحظات',area:1,v:c.note}],'حفظ').then(function(v){
