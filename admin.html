@@ -3397,6 +3397,7 @@ var css=document.createElement('style');css.textContent=
 '.cl-pk{display:flex;flex-direction:column;gap:8px;margin-top:6px}.cl-pk button{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);background:transparent;color:var(--text);border-radius:14px;padding:12px 14px;font:inherit;cursor:pointer}.cl-pk button:hover{border-color:var(--gold,#DDA254)}.cl-pk b{font-family:Cairo;direction:ltr}.cl-pk small{color:var(--muted)}'+
 'table:has(#userRows) th:not(:first-child),table:has(#userRows) td:not(:first-child){text-align:center}table:has(#userRows) td .cl-pn,table:has(#userRows) td .acts{justify-content:center}'+
 '@media(max-width:560px){.cl-mv{flex-wrap:nowrap;gap:8px;padding:10px 0}.cl-mv .d{flex:0 0 auto;font-size:11px}.cl-mv .n{flex:1 1 auto;min-width:0;font-size:13px}.cl-mv .a{min-width:0;font-size:13px;white-space:nowrap}.cl-mv .b{min-width:0;font-size:11px;white-space:nowrap}.cl-mv .icon-btn{width:30px;height:30px;flex:none}.cl-acts{display:grid;grid-template-columns:1fr 1fr}.cl-acts .btn{width:100%;justify-content:center;padding-inline:8px}.cl-f.w{grid-column:1/-1}.cl-q{width:100%}.cl-q button{flex:1;justify-content:center}}';
+css.textContent+='.cl-seg{min-height:38px}.cl-seg button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}#clBar{contain:layout}';
 document.head.appendChild(css);
 
 /* ---------- نموذج بسيط ---------- */
@@ -3484,7 +3485,8 @@ function rerenderUsers(){var i=$('#userSearch');if(i)i.dispatchEvent(new Event('
 function remText(x,sg){var parts=[];CK.forEach(function(k){var a=x.sum[k];if(a&&(a.c||a.p)){var r=(a.c-a.p)*(sg||1);if(r>0.0001)parts.push(fmt(r)+' '+CUR[k])}});return parts.join(' + ')}
 function remBadge(x){var o=remText(x),c=remText(x,-1);return(o?'<span class="cl-rem owe">متبقي '+o+'</span>':'')+(c?' <span class="cl-rem cr">رصيد له '+c+'</span>':'')+(!o&&!c&&x.st==='paid'?'<span class="cl-rem ok">مسدد ✓</span>':'')}
 window.__athRem=function(uid){return S.loaded?(function(){var x=ent(uid);return x?remBadge(x):''})():''};
-function manualRows(){
+var MRT=0;function manualRows(){cancelAnimationFrame(MRT);MRT=requestAnimationFrame(manualRowsNow)}
+function manualRowsNow(){
   var tb=$('#userRows');if(!tb||!S.loaded)return;
   if(obs)obs.disconnect();
   [].forEach.call(tb.querySelectorAll('tr[data-manual]'),function(r){r.remove()});
@@ -3505,11 +3507,12 @@ function toolbar(){
   bar.innerHTML='<div class="cl-bar"><button class="btn btn-gold" id="clNew" type="button"><svg class="ic"><use href="#i-plus"/></svg>إضافة حساب يدوي</button><span class="note" style="margin:0">إجمالي المتبقي لدى العملاء: <b style="direction:rtl;display:inline-block">'+tt+'</b></span></div>'+
    '<div class="cl-seg">'+FILT.map(function(f){return'<button type="button" data-f="'+f[0]+'" class="'+(S.f===f[0]?'on':'')+'">'+f[1]+'</button>'}).join('')+'</div>';
 }
-function renderList(){toolbar();rerenderUsers();manualRows()}
+function renderList(){var y=window.scrollY;toolbar();rerenderUsers();manualRows();window.scrollTo(0,y)}
+function setFilter(f){var y=window.scrollY;S.f=f;[].forEach.call(document.querySelectorAll('#clBar [data-f]'),function(b){b.classList.toggle('on',b.dataset.f===f)});rerenderUsers();manualRows();window.scrollTo(0,y)}
 document.addEventListener('input',function(e){if(e.target&&e.target.id==='userSearch'){S.q=e.target.value;setTimeout(manualRows,0)}});
 document.addEventListener('click',function(e){
   var t=e.target;if(!t.closest)return;
-  var fb=t.closest('#clBar [data-f]');if(fb){S.f=fb.dataset.f;renderList();return}
+  var fb=t.closest('#clBar [data-f]');if(fb){e.preventDefault();setFilter(fb.dataset.f);return}
   if(t.closest('#clNew')){return newManual()}
   if(t.closest('a,button,.icon-btn'))return;
   var r=t.closest('#userRows tr.cl-click');if(r&&r.dataset.uid){location.hash='client='+encodeURIComponent(r.dataset.uid)}
