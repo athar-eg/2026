@@ -2376,7 +2376,7 @@ const _0x3d891d = _0x209eb7(_0x549713("#portGrid"), { auto: 0x1, speed: 0.19, st
 let _0x3f3b74 = {};
 const _0x59045a = _0x549713("#founderPic").getAttribute("src"), _0x557f14 = _0x3d9d90 => "transform:translate(" + (_0x3d9d90.px || 0x0) + '%,' + (_0x3d9d90.py || 0x0) + "%) scale(" + (_0x3d9d90.zoom || 0x64) / 0x64 + ')', _0x4c4a51 = (_0x21f8f7, _0x30cc94) => "<img src=\"" + _0x447f33(_0x21f8f7.img) + "\" alt=\"" + _0x447f33(_0x30cc94) + "\" style=\"" + _0x557f14(_0x21f8f7) + (_0x21f8f7.fit === 'contain' ? ';object-fit:contain;object-position:50% 50%' : '') + "\" loading=\"lazy\">";
 function _0xd3c65c() { const _0x3e1de5 = _0x44037b, _0x562fb9 = _0x549713(".cf-stage", _0x549713("#portGrid")); _0x562fb9.innerHTML = _0x474dc5.map(_0x29a632 => { const _0x5bafae = _0x3e1de5, _0x450cdc = _0x3f3b74["svc-" + _0x29a632.id]; return "<button class=\"tile glass cf-item\" type=\"button\" data-id=\"" + _0x29a632.id + '\x22>' + (_0x450cdc && _0x450cdc.img ? "<div class=\"tile-cover img-wrap\" data-fb=\"\">" + _0x4c4a51(_0x450cdc, _0x29a632.name) + "</div>" : '') + "<div class=\"tile-body\"><span class=\"tile-ic\">" + _0x3d4c17(_0x29a632.icon) + '</span><span\x20class=\x22tile-name\x22>' + _0x447f33(_0x29a632.name) + "</span></div></button>"; }).join(''), _0x394ea6(_0x562fb9), _0x3d891d.set(_0x2f7cbe('.cf-item', _0x562fb9)); }
-function _0x83205a() { const _0x3cda01 = _0x44037b, _0xe2f06 = _0x3f3b74.founder, _0x262620 = _0x549713("#founderPic"); _0xe2f06 && _0xe2f06.img ? (_0x262620.dataset.c = '1', _0x262620.addEventListener('error', function () { if (_0x262620.dataset.c) { delete _0x262620.dataset.c; _0x262620.style.transform = ''; _0x262620.src = _0x262620.dataset.fbs; } }, { once: true }), _0x262620.src = _0xe2f06.img, _0x262620.style.transform = _0x557f14(_0xe2f06).replace("transform:", ''), _0x262620.style.objectFit = _0xe2f06.fit === 'contain' ? 'contain' : '', _0x262620.style.objectPosition = _0xe2f06.fit === 'contain' ? '50% 50%' : '') : (delete _0x262620.dataset.c, _0x262620.src = _0x59045a, _0x262620.style.transform = ''); }
+function _0x83205a() { const _0x3cda01 = _0x44037b, _0xe2f06 = _0x3f3b74.founder, _0x262620 = _0x549713("#founderPic"); _0xe2f06 && _0xe2f06.img ? (_0x262620.dataset.c = '1', _0x262620.addEventListener('error', function () { if (_0x262620.dataset.c) { delete _0x262620.dataset.c; _0x262620.style.transform = ''; _0x262620.src = _0x262620.dataset.fbs; } }, { once: true }), _0x262620.src = _0xe2f06.img, _0x262620.style.transform = _0x557f14(_0xe2f06).replace("transform:", ''), _0x262620.style.objectFit = _0xe2f06.fit === 'contain' ? 'contain' : '', _0x262620.style.objectPosition = _0xe2f06.fit === 'contain' ? '50% 50%' : '') : (_0x262620.dataset.cx || (delete _0x262620.dataset.c, _0x262620.src = _0x59045a, _0x262620.style.transform = '')); }
 function _0x5ae631() { const _0x10f255 = _0x44037b; let _0x93fd34 = {}; try {
 _0x93fd34 = _0x1c1e41 || {};
 }
@@ -3442,6 +3442,22 @@ document.addEventListener('click',function(e){
   if(e.target.closest&&e.target.closest('#fvX'))closeV();
 });
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&v.classList.contains('open'))closeV()});
+})();
+</script>
+<script>
+/* ===== أثر — تحميل صورة المؤسس مباشرة من لوحة التحكم (بدون كاش) ===== */
+(function(){
+'use strict';
+function apply(d){
+  var el=document.getElementById('founderPic');if(!el||!d||!d.img)return;
+  el.dataset.c='1';el.dataset.cx='1';el.src=d.img;
+  el.style.transform='translate('+(d.px||0)+'%,'+(d.py||0)+'%) scale('+((d.zoom||100)/100)+')';
+  el.style.objectFit=d.fit==='contain'?'contain':'';el.style.objectPosition=d.fit==='contain'?'50% 50%':'';
+}
+function load(){
+  try{firebase.firestore().collection('media').doc('founder').get().then(function(s){if(s.exists)apply(s.data())}).catch(function(e){console.warn('founder photo',e&&e.code)})}catch(e){}
+}
+(function w(n){if(window.firebase&&firebase.apps&&firebase.apps.length)load();else if(n<80)setTimeout(function(){w(n+1)},400)})(0);
 })();
 </script>
 </body>
