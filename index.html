@@ -3052,11 +3052,41 @@ var calm=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').mat
 function rsz(force){var h=document.documentElement.scrollHeight;if(force||Math.abs(h-(rsz.h||0))>2){rsz.h=h;window.dispatchEvent(new Event('resize'))}}
 var PH=[{name:'تصميم المواقع والمتاجر وأنظمة الكاشير'},{name:'الهوية البصرية والشعارات'},{name:'الموشن جرافيك والتسويق'}];
 function pad(k){return(k<10?'0':'')+k}
+function coverHTML(pv,ph){return pv.map(function(s,k){return ph?'<span class="afd-c ph-c" style="--k:'+k+'"></span>':(String(s).indexOf('ft:')===0&&window.__athFileArt?'<span class="afd-c ft" style="--k:'+k+'">'+window.__athFileArt(String(s).slice(3).split(',').filter(Boolean))+'</span>':'<span class="afd-c" style="--k:'+k+'"><img src="'+esc(s)+'" alt="" loading="lazy" decoding="async"></span>')}).join('')}
 function afd(f,i,ph){
   var pv=ph?[1,2,3]:(f.prev||[]).slice(0,3),m=pv.length;
-  var c=pv.map(function(s,k){return ph?'<span class="afd-c ph-c" style="--k:'+k+'"></span>':(String(s).indexOf('ft:')===0&&window.__athFileArt?'<span class="afd-c ft" style="--k:'+k+'">'+window.__athFileArt(String(s).slice(3).split(',').filter(Boolean))+'</span>':'<span class="afd-c" style="--k:'+k+'"><img src="'+esc(s)+'" alt="" loading="lazy" decoding="async"></span>')}).join('');
+  var c=coverHTML(pv,ph);
   var inner='<span class="afd-card"><i class="afd-sh"></i><span class="afd-edge"></span><span class="afd-tab">'+pad(i+1)+'</span><span class="afd-in"><span class="afd-cv k'+(m||1)+'">'+c+'</span><span class="afd-lid"><i class="afd-logo"></i></span></span></span><span class="afd-cap"><b>'+esc(f.name)+'</b><small>'+(ph?'قريباً':cnt(f.count))+'</small></span>';
   return ph?'<span class="afd ph" data-i="'+i+'" role="group" aria-label="'+esc(f.name)+' — قريباً">'+inner+'</span>':'<a class="afd" data-i="'+i+'" href="'+esc(url(f.slug))+'" data-f="'+esc(f.slug)+'" aria-label="'+esc(f.name)+'">'+inner+'</a>';
+}
+/* ---- شكل المجلد حسب محتواه: صور المشاريع + أشكال الصيغ (PDF / PowerPoint ...) ---- */
+function fmtOf(p){
+  if(p.fileTypes&&p.fileTypes.length)return Promise.resolve(p.fileTypes);
+  if(!(p.fileCount>0))return Promise.resolve([]);
+  var c=lc('fts-'+p.id+'-'+p.fileCount);if(c)return Promise.resolve(c);
+  return fls(p.id).then(function(L){var o=[];L.forEach(function(x){var k=fileKind(x.name);if(o.indexOf(k)<0)o.push(k)});ls('fts-'+p.id+'-'+p.fileCount,o);return o});
+}
+function previewFor(f){
+  return dbp().then(function(d){return d.collection('projects').where('folderId','==',f.id).get()}).then(function(sn){var P=docs(sn).sort(byOrd);
+    return Promise.all(P.map(fmtOf)).then(function(R){
+      var imgs=[],tp=[];
+      P.forEach(function(p){if(p.cover)imgs.push(p.cover)});
+      R.forEach(function(L){L.forEach(function(t){if(tp.indexOf(t)<0)tp.push(t)})});
+      var fm=tp.slice(0,imgs.length?2:3).map(function(t){return'ft:'+t});
+      return imgs.slice(0,3-fm.length).concat(fm);
+    });
+  });
+}
+function enhance(){
+  (F||[]).forEach(function(f){
+    if(!f||!(f.count>0))return;
+    previewFor(f).then(function(items){
+      if(!items.length)return;
+      var cur0=JSON.stringify((f.prev||[]).slice(0,3));if(JSON.stringify(items)===cur0)return;
+      var a=stage.querySelector('.afd[data-f="'+f.slug+'"] .afd-cv');if(!a)return;
+      a.className='afd-cv k'+items.length;a.innerHTML=coverHTML(items,false);
+    }).catch(function(){});
+  });
 }
 function off(i){var d=i-cur;if(n>=3){var h=Math.floor(n/2);d=((i-cur+n+h)%n)-h}return d}
 function lay(){
@@ -3073,6 +3103,7 @@ function build(){
   dots.innerHTML=stn.map(function(_,i){return'<i data-i="'+i+'"></i>'}).join('');nav.hidden=n<2;lay();
   /* الأقسام تحتها تتحرك لأسفل بعد ظهور المجلدات، فنُعلم التنقل السفلي ليعيد حساب مواضعها */
   relayout();setTimeout(relayout,1200);
+  if(F&&F.length)enhance();
 }
 function run(on){live=on;stage.classList.toggle('live',on)}
 /* بعد الخروج من مجلد: نعيد إظهار المجلدات ومكان التمرير حتى لا تختفي */
