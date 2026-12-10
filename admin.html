@@ -3035,13 +3035,14 @@ function vProjForm(){
   '<div class="mg-imgs">'+I.map(function(m,i){return'<div class="mg-img'+(E.star===m.key&&!E.custom?' star':'')+'"><img src="'+esc(m.data)+'" alt=""><div class="ops"><button data-a="imgStar" data-i="'+i+'" title="اجعلها الغلاف">★</button><button data-a="imgPrev" data-i="'+i+'" title="تقديم">▶</button><button data-a="imgNext" data-i="'+i+'" title="تأخير">◀</button><button data-a="imgDel" data-i="'+i+'" title="حذف">✕</button></div></div>'}).join('')+'</div>'+
   '<p class="mg-note">الغلاف: '+(E.custom?'صورة غلاف مخصصة':E.star?'الصورة المميزة بنجمة':'أول صورة في المشروع')+'. الصور تُضغط تلقائياً.</p>'+
   '<div class="field" style="margin-top:18px"><label>ملفات المشروع (PDF / PowerPoint / Word / أي ملف، ويمكن رفع عدة ملفات مرة واحدة، حتى 25 ميجا للملف)</label><label class="btn btn-glass" style="cursor:pointer"><svg class="ic"><use href="#i-plus"/></svg>رفع الملفات<input id="mgPfl" type="file" multiple hidden></label></div>'+
-  '<div class="mg-files">'+(E.files||[]).map(function(m,i){return'<div class="mg-file" style="display:flex;align-items:center;gap:10px;padding:10px 12px;margin-top:8px;border:1px solid rgba(127,127,127,.3);border-radius:14px"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" dir="auto">'+esc(m.name)+'</span><small style="opacity:.65" dir="ltr">'+(m.size>=1048576?(m.size/1048576).toFixed(1)+' MB':Math.max(1,Math.round(m.size/1024))+' KB')+'</small><button class="mg-ib del" data-a="fileDel" data-i="'+i+'" title="حذف الملف">✕</button></div>'}).join('')+'</div>'+
+  '<div class="mg-files">'+(E.files||[]).map(function(m,i){var th=m.thumb&&m.thumb!=='-'?'<img src="'+esc(m.thumb)+'" alt="" style="width:100%;height:100%;object-fit:cover;object-position:top">':fileArt([fileKind(m.name)]);return'<div class="mg-file" style="display:flex;align-items:center;gap:10px;padding:10px;margin-top:8px;border:1px solid rgba(127,127,127,.3);border-radius:14px"><span style="width:56px;height:42px;flex:none;border-radius:8px;overflow:hidden;background:#4a1220;display:block">'+th+'</span><input type="text" data-ft="'+i+'" value="'+esc(m.title||String(m.name||'').replace(/\.[^.]+$/,''))+'" placeholder="اسم الملف" style="flex:1;min-width:0;padding:9px 11px;border-radius:10px;border:1px solid rgba(127,127,127,.4);font:inherit;background:rgba(255,255,255,.8);color:inherit"><small style="opacity:.65;white-space:nowrap" dir="ltr">'+(m.size>=1048576?(m.size/1048576).toFixed(1)+' MB':Math.max(1,Math.round(m.size/1024))+' KB')+'</small><button class="mg-ib del" data-a="fileDel" data-i="'+i+'" title="حذف الملف">✕</button></div>'}).join('')+'</div>'+
   '<div class="mg-cov">'+(E.custom?'<img src="'+esc(E.custom)+'" alt="">':'')+'<label class="btn btn-glass" style="cursor:pointer">رفع صورة غلاف مخصصة<input id="mgPc" type="file" accept="image/*" hidden></label>'+(E.custom?'<button class="btn btn-ghost" data-a="covDel">إزالة الغلاف المخصص</button>':'')+'</div>'+
   '<div class="mg-btns"><button class="btn btn-gold" data-a="saveP">حفظ المشروع</button><button class="btn btn-ghost" data-a="back">إلغاء</button></div></div>');
   var n=$('#mgPn'),s=$('#mgPs');n.addEventListener('input',function(){E.name=n.value;if(!E.touched){s.value=slugify(n.value);E.slug=s.value}});s.addEventListener('input',function(){E.touched=true;E.slug=s.value});
   $('#mgPd').addEventListener('input',function(e){E.desc=e.target.value});$('#mgPl').addEventListener('input',function(e){E.link=e.target.value});
   $('#mgPf').addEventListener('change',function(e){addFiles(e.target.files)});
   $('#mgPfl').addEventListener('change',function(e){addDocs(e.target.files)});
+  [].forEach.call(document.querySelectorAll('[data-ft]'),function(inp){inp.addEventListener('input',function(){if(E.files[+inp.dataset.ft])E.files[+inp.dataset.ft].title=inp.value})});
   $('#mgPc').addEventListener('change',function(e){var f=e.target.files[0];if(!f)return;wait(true,'جاري تجهيز الغلاف...');loadImg(f).then(function(i){E.custom=sq(i,480,.72,60000);wait(false);vProjForm()}).catch(fail)});
   window.__athSortable($('.mg-imgs'),'.mg-img',function(a,b){var t=E.imgs.splice(a,1)[0];E.imgs.splice(b,0,t);keep()});
 }
@@ -3060,10 +3061,43 @@ function fileIcon(t){var M={pdf:['#e5383b','PDF'],ppt:['#e8710a','PPT'],doc:['#2
 function fileKind(n){var e=(/\.([a-z0-9]+)$/i.exec(n||'')||[])[1];e=(e||'').toLowerCase();return e==='pdf'?'pdf':/^(pptx?|ppsx?|key)$/.test(e)?'ppt':/^(docx?|rtf|txt)$/.test(e)?'doc':/^(xlsx?|csv)$/.test(e)?'xls':/^(zip|rar|7z)$/.test(e)?'zip':'file'}
 function fileTypesOf(L){var o=[];(L||[]).forEach(function(f){var k=fileKind(f.name);if(o.indexOf(k)<0)o.push(k)});return o.slice(0,3)}
 function fileCover(T){return'<div class="wk-ft" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:12px;background:linear-gradient(145deg,#4a1220,#8d2c45)">'+(T||[]).map(fileIcon).join('')+'</div>'}
+var PDFJS_U='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',PDFJS_W='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',JSZIP_U='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+function loadScript(src,g){return window[g]?Promise.resolve():new Promise(function(ok,no){var s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=function(){no(new Error(src))};document.head.appendChild(s)})}
+function pdfThumb(buf){
+  return loadScript(PDFJS_U,'pdfjsLib').then(function(){pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS_W;return pdfjsLib.getDocument({data:new Uint8Array(buf),cMapUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/',cMapPacked:true,standardFontDataUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/',isEvalSupported:false}).promise})
+  .then(function(pdf){return pdf.getPage(1)}).then(function(pg){
+    var v0=pg.getViewport({scale:1}),sc=420/v0.width,vp=pg.getViewport({scale:sc}),c=document.createElement('canvas');c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);
+    var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+    return pg.render({canvasContext:x,viewport:vp}).promise.then(function(){return c.toDataURL('image/jpeg',.72)});
+  });
+}
+function pptThumb(buf){
+  return loadScript(JSZIP_U,'JSZip').then(function(){return JSZip.loadAsync(buf)}).then(function(z){
+    var f=z.file('docProps/thumbnail.jpeg')||z.file('docProps/thumbnail.jpg')||z.file('docProps/thumbnail.png');
+    return f?f.async('base64').then(function(b){return'data:image/'+(/png$/i.test(f.name)?'png':'jpeg')+';base64,'+b}):'';
+  });
+}
+function makeThumb(blob,name){
+  var k=fileKind(name);
+  if(k!=='pdf'&&!(k==='ppt'&&/\.(pptx|ppsx)$/i.test(name||'')))return Promise.resolve('');
+  return blob.arrayBuffer().then(function(buf){return k==='pdf'?pdfThumb(buf):pptThumb(buf)}).then(function(t){return t&&t.length<190000?t:''}).catch(function(e){console.warn('thumb',e);return''});
+}
+function fetchBlobA(pid,f){
+  var n=f.n||0,parts=new Array(n),ref=D().collection('projects').doc(pid).collection('files').doc(f.id).collection('chunks'),i=0;
+  function nx(){if(i>=n)return Promise.resolve();var b=[],from=i;i=Math.min(n,i+6);for(var j=from;j<i;j++)b.push((function(j){return ref.doc(String(j)).get().then(function(s){var bin=atob(s.data().d),u=new Uint8Array(bin.length);for(var k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);parts[j]=u})})(j));return Promise.all(b).then(nx)}
+  return nx().then(function(){return new Blob(parts)});
+}
+function genMissing(pid){
+  var L=(E&&E.id===pid&&E.files?E.files:[]).filter(function(f){return f.id&&!f.thumb&&/^(pdf|ppt)$/.test(fileKind(f.name))});
+  if(!L.length)return;toast('جاري إنشاء معاينات الملفات...');
+  var p=Promise.resolve();
+  L.forEach(function(f){p=p.then(function(){return fetchBlobA(pid,f).then(function(b){return makeThumb(b,f.name)}).then(function(th){f.thumb=th||'-';if(th)return D().collection('projects').doc(pid).collection('files').doc(f.id).update({thumb:th})}).catch(function(){f.thumb='-'})})});
+  p.then(function(){if(E&&E.id===pid&&E.kind==='proj'&&$('#mgPn'))keep();toast('تم إنشاء معاينات الملفات')});
+}
 var CHK=510000,MAXF=25*1048576;
 function addDocs(files){
   var a=Array.prototype.slice.call(files||[]);if(!a.length)return;E.files=E.files||[];
-  a.forEach(function(f,i){if(f.size>MAXF)return toast('«'+f.name+'» أكبر من 25 ميجا',true);if(!f.size)return;E.files.push({key:'f'+Date.now()+'_'+i,id:null,name:f.name,size:f.size,mime:f.type||'application/octet-stream',file:f})});
+  a.forEach(function(f,i){if(f.size>MAXF)return toast('«'+f.name+'» أكبر من 25 ميجا',true);if(!f.size)return;E.files.push({key:'f'+Date.now()+'_'+i,id:null,name:f.name,title:f.name.replace(/\.[^.]+$/,''),size:f.size,mime:f.type||'application/octet-stream',file:f})});
   keep();
 }
 function readSlice(f,i){return new Promise(function(ok,no){var r=new FileReader();r.onerror=no;r.onload=function(){ok(String(r.result).split(',')[1]||'')};r.readAsDataURL(f.slice(i*CHK,Math.min(f.size,(i+1)*CHK)))})}
@@ -3102,10 +3136,10 @@ function newProj(){E={kind:'proj',id:null,name:'',slug:'',desc:'',link:'',imgs:[
 function editProj(p){
   wait(true,'جاري التحميل...');
   Promise.all([D().collection('projects').doc(p.id).collection('imgs').get(),D().collection('projects').doc(p.id).collection('files').get()]).then(function(R){
-    var s=R[0],FS=docs(R[1]).sort(byOrd).map(function(x){return{key:x.id,id:x.id,name:x.name,size:x.size,mime:x.mime,n:x.n}});
+    var s=R[0],FS=docs(R[1]).sort(byOrd).map(function(x){return{key:x.id,id:x.id,name:x.name,title:x.title||'',size:x.size,mime:x.mime,n:x.n,thumb:x.thumb||''}});
     var I=docs(s).sort(byOrd).map(function(x){return{key:x.id,id:x.id,data:x.data,w:x.w,h:x.h}});
     E={kind:'proj',id:p.id,name:p.name,slug:p.slug,desc:p.desc||'',link:p.link||'',imgs:I,star:p.coverImg||null,custom:p.customCover?p.cover:'',touched:true,del:[],files:FS,delFiles:[],order:p.order};
-    wait(false);vProjForm();
+    wait(false);vProjForm();genMissing(p.id);
   }).catch(fail);
 }
 function saveProj(){
@@ -3126,9 +3160,9 @@ function saveProj(){
   (E.del||[]).forEach(function(id){chain=chain.then(function(){return ref.collection('imgs').doc(id).delete()})});
   (E.files||[]).forEach(function(m,i){chain=chain.then(function(){
     var c=ref.collection('files');
-    if(m.id)return c.doc(m.id).update({order:i+1});
-    var fr=c.doc();
-    return putChunks(fr,m.file).then(function(n){return fr.set({name:m.name,size:m.size,mime:m.mime,n:n,order:i+1,createdAt:Date.now()}).then(function(){m.id=fr.id;m.n=n})});
+    if(m.id)return c.doc(m.id).update({order:i+1,title:(m.title||'').trim()});
+    var fr=c.doc();wait(true,'جاري تجهيز معاينة «'+m.name+'»');
+    return makeThumb(m.file,m.name).then(function(th){return putChunks(fr,m.file).then(function(n){var d={name:m.name,title:(m.title||'').trim(),size:m.size,mime:m.mime,n:n,order:i+1,createdAt:Date.now()};if(th)d.thumb=th;return fr.set(d).then(function(){m.id=fr.id;m.n=n})})});
   })});
   (E.delFiles||[]).forEach(function(d){chain=chain.then(function(){return delFileDoc(ref,d)})});
   chain.then(function(){
